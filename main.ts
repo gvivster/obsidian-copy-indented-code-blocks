@@ -1,4 +1,5 @@
 import { Plugin } from 'obsidian';
+import { processIndentedCode } from './indentation';
 
 export default class CopyIndentedCodeBlocksPlugin extends Plugin {
 	async onload() {
@@ -77,7 +78,7 @@ export default class CopyIndentedCodeBlocksPlugin extends Plugin {
 		const rawText = contentLines.join('\n');
 
 		// Check if the code block is indented and calculate indentation
-		const processedText = this.processIndentedCode(rawText);
+		const processedText = processIndentedCode(rawText);
 
 		// Copy to clipboard
 		navigator.clipboard.writeText(processedText);
@@ -85,50 +86,5 @@ export default class CopyIndentedCodeBlocksPlugin extends Plugin {
 		// Prevent default behavior
 		evt.preventDefault();
 		evt.stopPropagation();
-	}
-
-	private processIndentedCode(text: string): string {
-		const lines = text.split('\n');
-
-		// Find the minimum indentation level (excluding empty lines)
-		let minIndent = Infinity;
-		let hasIndentedLines = false;
-
-		for (const line of lines) {
-			if (line.trim() === '') continue;
-			const indentMatch = line.match(/^(\s*)/);
-			if (indentMatch && indentMatch[1].length > 0) {
-				hasIndentedLines = true;
-				minIndent = Math.min(minIndent, indentMatch[1].length);
-			}
-		}
-
-		// If no indented lines found, return original text
-		if (!hasIndentedLines || minIndent === Infinity || minIndent === 0) {
-			return text;
-		}
-
-		// Check if ALL non-empty lines have at least the minimum indentation
-		let allLinesHaveMinIndent = true;
-		for (const line of lines) {
-			if (line.trim() === '') continue;
-			const indentMatch = line.match(/^(\s*)/);
-			if (indentMatch && indentMatch[1].length < minIndent) {
-				allLinesHaveMinIndent = false;
-				break;
-			}
-		}
-
-		if (!allLinesHaveMinIndent) {
-			return text;
-		}
-
-		// Remove the common indentation from each line
-		const processedLines = lines.map(line => {
-			if (line.trim() === '') return line;
-			return line.substring(minIndent);
-		});
-
-		return processedLines.join('\n');
 	}
 }

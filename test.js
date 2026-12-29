@@ -1,55 +1,10 @@
-// Test script for the indentation processing logic
+const assert = require('node:assert/strict');
+const { processIndentedCode } = require('./indentation');
 
-function processIndentedCode(text) {
-	const lines = text.split('\n');
-
-	// Find the minimum indentation level (excluding empty lines)
-	let minIndent = Infinity;
-	let hasIndentedLines = false;
-
-	for (const line of lines) {
-		if (line.trim() === '') continue;
-
-		const indentMatch = line.match(/^(\s*)/);
-		if (indentMatch) {
-			const indentLength = indentMatch[1].length;
-			if (indentLength > 0) {
-				hasIndentedLines = true;
-				minIndent = Math.min(minIndent, indentLength);
-			}
-		}
-	}
-
-	// If no indented lines found, return original text
-	if (!hasIndentedLines || minIndent === Infinity || minIndent === 0) {
-		return text;
-	}
-
-	// Check if ALL non-empty lines have at least the minimum indentation
-	// This ensures we only process consistently indented code blocks
-	let allLinesHaveMinIndent = true;
-	for (const line of lines) {
-		if (line.trim() === '') continue;
-
-		const indentMatch = line.match(/^(\s*)/);
-		if (indentMatch && indentMatch[1].length < minIndent) {
-			allLinesHaveMinIndent = false;
-			break;
-		}
-	}
-
-	if (!allLinesHaveMinIndent) {
-		return text; // Don't process inconsistently indented blocks
-	}
-
-	// Remove the common indentation from each line
-	const processedLines = lines.map(line => {
-		if (line.trim() === '') return line; // Keep empty lines as-is
-		return line.substring(minIndent);
-	});
-
-	return processedLines.join('\n');
-}
+assert.equal(processIndentedCode('    first\n    \n        next'), 'first\n\n    next');
+assert.equal(processIndentedCode('\tfirst\n\t\t\n\t\n\tlast'), 'first\n\n\nlast');
+assert.equal(processIndentedCode('  first\r\n  \r\n  last\r\n'), 'first\r\n\r\nlast\r\n');
+assert.equal(processIndentedCode('first\n  \n  next'), 'first\n  \n  next');
 
 // Test cases
 console.log('=== Test Case 1: 4-space indented code ===');
